@@ -6,28 +6,26 @@ type Query = {
     timestamp?: number;
 };
 
+type Label = 'valid' | 'invalid' | 'unknown';
+
 type PolicyBase = {
-    kind: string;
+    label: Label;
 };
 
 type TimePolicy = PolicyBase & {
-    kind: "time";
-    validFrom: number;
-    validTo: number;
+    kind: 'time';
+    from: number;
+    to: number;
 };
 
-function TimePolicyFn(policy: TimePolicy, query: Query): Validity {
-    if (query.timestamp == null) return "unknown";
+function TimePolicyFn(policy: TimePolicy, query: Query): Label {
+    if (query.timestamp == null) throw new Error('timestamp is required');
 
-    if (query.timestamp < policy.validFrom) {
-        return "invalid";
+    if (policy.from <= query.timestamp && query.timestamp <= policy.to) {
+        return policy.label;
     }
-    else if (policy.validFrom <= query.timestamp && query.timestamp <= policy.validTo) {
-        return "valid";
-    }
-    else {
-        return "invalid";
-    }
+
+    return 'unknown';
 }
 
 type Policy = 
@@ -38,17 +36,14 @@ type Entry = {
     policy?: Policy;
 };
 
-type Validity = "valid" | "invalid" | "unknown";
-
-function valid(entry: Entry, query: Query): Validity {
-    if (!entry.policy) return "unknown";
+export function valid(entry: Entry, query: Query): Label {
+    if (!entry.policy) throw new Error('policy is required');
 
     switch (entry.policy.kind) {
-        case "time":
+        case 'time':
             return TimePolicyFn(entry.policy, query);
         default:
-            return "unknown";
+            throw new Error(`unknown policy kind: ${entry.policy.kind}`);
     }
 }
-
 
