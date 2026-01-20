@@ -50,19 +50,42 @@ type Policy =
 
 type Entry = {
     data: Data;
-    policy?: Policy;
+    policies: Policy[];
 };
 
 export function valid(entry: Entry, query: Query): Label {
-    if (!entry.policy) throw new Error('policy is required');
-
-    switch (entry.policy.kind) {
-        case 'time':
-            return TimePolicyFn(entry.policy, query);
-        case 'zone':
-            return ZonePolicyFn(entry.policy, query);
-        default:
-            throw new Error(`unknown policy kind: ${entry.policy.kind}`);
+    if (entry.policies.length === 0) {
+        throw new Error('policies is required');
     }
+
+    let policiesResult: Label = 'valid';
+    for (const policy of entry.policies) {
+        let policyResult: Label;
+
+        try {
+            switch (policy.kind) {
+                case 'time':
+                    policyResult = TimePolicyFn(policy, query);
+                    break;
+                case 'zone':
+                    policyResult = ZonePolicyFn(policy, query);
+                    break;
+                default:
+                    throw new Error(`unknown policy kind: ${policy.kind}`);
+            }
+        }
+        catch (e) {
+            throw e;
+        }
+
+        if (policyResult === 'unknown') {
+            policiesResult = 'unknown';
+        }
+        if (policyResult !== 'unknown' && policyResult === 'invalid') {
+            policiesResult = 'invalid';
+        }
+    }
+    
+    return policiesResult;
 }
 
