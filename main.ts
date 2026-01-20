@@ -4,6 +4,7 @@ type Data = {
 
 type Query = {
     timestamp?: number;
+    location?: string;
 };
 
 type Label = 'valid' | 'invalid' | 'unknown';
@@ -18,6 +19,11 @@ type TimePolicy = PolicyBase & {
     to: number;
 };
 
+type ZonePolicy = PolicyBase & {
+    kind: 'zone';
+    zone: string;
+};
+
 function TimePolicyFn(policy: TimePolicy, query: Query): Label {
     if (query.timestamp == null) throw new Error('timestamp is required');
 
@@ -28,8 +34,19 @@ function TimePolicyFn(policy: TimePolicy, query: Query): Label {
     return 'unknown';
 }
 
+function ZonePolicyFn(policy: ZonePolicy, query: Query): Label {
+    if (query.location == null) throw new Error('location is required');
+
+    if (policy.zone === query.location) {
+        return policy.label;
+    }
+
+    return 'unknown';
+}
+
 type Policy = 
-    | TimePolicy;
+    | TimePolicy
+    | ZonePolicy;
 
 type Entry = {
     data: Data;
@@ -42,6 +59,8 @@ export function valid(entry: Entry, query: Query): Label {
     switch (entry.policy.kind) {
         case 'time':
             return TimePolicyFn(entry.policy, query);
+        case 'zone':
+            return ZonePolicyFn(entry.policy, query);
         default:
             throw new Error(`unknown policy kind: ${entry.policy.kind}`);
     }
