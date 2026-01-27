@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { Entry } from './main.ts';
 
 const textEncoder = new TextEncoder();
 
@@ -54,6 +55,58 @@ const Proposal = z
             });
         }
     });
+
+const Consent = z
+    .object({
+        entry: Entry,
+        participants: z.array(z.string()).length(2),
+        hash: z.string(),
+        signatures: z.array(z.object({
+            pubkey: z.string(),
+            signature: z.string(),
+        })).length(2),
+    })
+    .superRefine(async (val, ctx) => {
+        const signerSet = new Set(val.signatures.map(s => s.pubkey));
+        if (!signerSet.has(val.participants[0]) || !signerSet.has(val.participants[1])) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'Both participants must sign the consent',
+                input: val,
+            });
+            return;
+        }
+
+        for (const sig of val.signatures) {
+            const pubkeyBytes = Uint8Array.from(Buffer.from(sig.pubkey, 'base64'));
+            const signatureBytes = Uint8Array.from(Buffer.from(sig.signature, 'base64'));
+            const pubkeyKey = await crypto.subtle.importKey(
+                'raw',
+                pubkeyBytes,
+                {
+                    name: 'Ed25519',
+                },
+                false,
+                ['verify'],
+            );
+            const verified = await crypto.subtle.verify(
+                {
+                    name: 'Ed25519',
+                },
+                pubkeyKey,
+                signatureBytes,
+                textEncoder.encode(val.hash),
+            );
+            if (!verified) {
+                ctx.addIssue({
+                    code: 'custom',
+                    message: 'Invalid signature',
+                    input: val,
+                });
+            }
+        }
+    });
+
 
 function stableStringify(obj: any): string {
   if (obj === null || typeof obj !== "object") {
