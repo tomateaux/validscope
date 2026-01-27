@@ -1,28 +1,36 @@
-type Data = {
-    content: string;
-};
+import { z } from 'zod';
 
-type Query = {
-    timestamp?: number;
-    location?: string;
-};
+const DataSchema = z.object({
+    content: z.string(),
+});
+export type Data = z.infer<typeof DataSchema>;
 
-type Label = 'valid' | 'invalid' | 'unknown';
+const QuerySchema = z.object({
+    timestamp: z.number().optional(),
+    location: z.string().optional(),
+});
+export type Query = z.infer<typeof QuerySchema>;
 
-type PolicyBase = {
-    label: Label;
-};
+const LabelSchema = z.enum(['valid', 'invalid', 'unknown']);
+export type Label = z.infer<typeof LabelSchema>;
 
-type TimePolicy = PolicyBase & {
-    kind: 'time';
-    from: number;
-    to: number;
-};
+const PolicyBaseSchema = z.object({
+    label: LabelSchema,
+});
+export type PolicyBase = z.infer<typeof PolicyBaseSchema>;
 
-type ZonePolicy = PolicyBase & {
-    kind: 'zone';
-    zone: string;
-};
+const TimePolicySchema = PolicyBaseSchema.extend({
+    kind: z.literal('time'),
+    from: z.number(),
+    to: z.number(),
+});
+export type TimePolicy = z.infer<typeof TimePolicySchema>;
+
+const ZonePolicySchema = PolicyBaseSchema.extend({
+    kind: z.literal('zone'),
+    zone: z.string(),
+});
+export type ZonePolicy = z.infer<typeof ZonePolicySchema>;
 
 function TimePolicyFn(policy: TimePolicy, query: Query): Label {
     if (query.timestamp == null) throw new Error('timestamp is required');
@@ -44,14 +52,17 @@ function ZonePolicyFn(policy: ZonePolicy, query: Query): Label {
     return 'unknown';
 }
 
-type Policy = 
-    | TimePolicy
-    | ZonePolicy;
+const PolicySchema = z.discriminatedUnion('kind', [
+    TimePolicySchema,
+    ZonePolicySchema,
+]);
+export type Policy = z.infer<typeof PolicySchema>;
 
-type Entry = {
-    data: Data;
-    policies: Policy[];
-};
+export const EntrySchema = z.object({
+    data: DataSchema,
+    policies: z.array(PolicySchema),
+});
+export type Entry = z.infer<typeof EntrySchema>;
 
 export function valid(entry: Entry, query: Query): Label {
     if (entry.policies.length === 0) {
