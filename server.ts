@@ -24,6 +24,19 @@ const ProposalSchema = z
             return;
         }
 
+        const payload = {
+            entry: val.entry,
+            participants: val.participants,
+        };
+        if (val.hash !== generateSHA256(stableStringify(payload))) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'Hash mismatch',
+                input: val,
+            });
+            return;
+        }
+        
         const pubkeyBytes = Uint8Array.from(Buffer.from(val.signatures[0].pubkey, 'base64'));
         const signatureBytes = Uint8Array.from(Buffer.from(val.signatures[0].signature, 'base64'));
         const pubkeyKey = await crypto.subtle.importKey(
@@ -69,6 +82,19 @@ const ConsentSchema = z
             ctx.addIssue({
                 code: 'custom',
                 message: 'Both participants must sign the consent',
+                input: val,
+            });
+            return;
+        }
+
+        const payload = {
+            entry: val.entry,
+            participants: val.participants,
+        };
+        if (val.hash !== generateSHA256(stableStringify(payload))) {
+            ctx.addIssue({
+                code: 'custom',
+                message: 'Hash mismatch',
                 input: val,
             });
             return;
