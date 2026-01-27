@@ -1,17 +1,12 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { Entry } from './main.ts';
+import { EntrySchema } from './main.ts';
 
 const textEncoder = new TextEncoder();
 
-const sentProposals = new Map<string, any>();
-const inboxProposals = new Map<string, any>();
-
-const consents: any[] = [];
-
-const Proposal = z
+const ProposalSchema = z
     .object({
-        entry: Entry,
+        entry: EntrySchema,
         participants: z.array(z.string()).length(2),
         hash: z.string(),
         signatures: z.array(z.object({
@@ -26,6 +21,7 @@ const Proposal = z
                 message: 'Signature pubkey must match one of the participants',
                 input: val,
             });
+            return;
         }
 
         const pubkeyBytes = Uint8Array.from(Buffer.from(val.signatures[0].pubkey, 'base64'));
@@ -55,10 +51,11 @@ const Proposal = z
             });
         }
     });
+type Proposal = z.infer<typeof ProposalSchema>;
 
-const Consent = z
+const ConsentSchema = z
     .object({
-        entry: Entry,
+        entry: EntrySchema,
         participants: z.array(z.string()).length(2),
         hash: z.string(),
         signatures: z.array(z.object({
@@ -106,7 +103,12 @@ const Consent = z
             }
         }
     });
+type Consent = z.infer<typeof ConsentSchema>;
 
+const sentProposals = new Map<string, Proposal>();
+const inboxProposals = new Map<string, Proposal>();
+
+const consents: Consent[] = [];
 
 function stableStringify(obj: any): string {
   if (obj === null || typeof obj !== "object") {
@@ -133,20 +135,28 @@ const server = Bun.serve({
         '/proposal': {
             POST: async req => {
                 const body = await req.json();
-                let proposalId = generateSHA256(stableStringify(body));
-                inboxProposals.set(proposalId, body);
-                return Response.json({ proposalId: proposalId, proposal: body });
+                const parsed = await ProposalSchema.safeParseAsync(body);
+                if (!parsed.success) {
+                    return Response.json({ error: parsed.error.issues }, { status: 400 });
+                }
+
+                inboxProposals.set(parsed.data.hash, parsed.data);
+                return Response.json(parsed.data);
             },
         },
         '/consent': {
             POST: async req => {
                 const body = await req.json();
-                let proposalId = body.proposalId;
-                if (!sentProposals.has(proposalId)) {
+                const parsed = await ConsentSchema.safeParseAsync(body);
+                if (!parsed.success) {
+                    return Response.json({ error: parsed.error.issues }, { status: 400 });
+                }
+
+                if (!sentProposals.has(parsed.data.hash)) {
                     return new Response('Proposal not found', { status: 404 });
                 }
-                consents.push(body);
-                return Response.json({ body });
+                consents.push(parsed.data);
+                return Response.json(parsed.data);
             },
         },
     },
