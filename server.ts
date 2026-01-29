@@ -136,7 +136,7 @@ const inboxProposals = new Map<string, Proposal>();
 
 const consents: Consent[] = [];
 
-function stableStringify(obj: any): string {
+export function stableStringify(obj: any): string {
   if (obj === null || typeof obj !== "object") {
     return JSON.stringify(obj);
   }
@@ -151,42 +151,44 @@ function stableStringify(obj: any): string {
   );
 }
 
-function generateSHA256(input: string): string {
+export function generateSHA256(input: string): string {
     return createHash('sha256').update(input).digest('hex');
 }
 
-const server = Bun.serve({
-    port: 3000,
-    routes: {
-        '/proposal': {
-            POST: async req => {
-                const body = await req.json();
-                const parsed = await ProposalSchema.safeParseAsync(body);
-                if (!parsed.success) {
-                    return Response.json({ error: parsed.error.issues }, { status: 400 });
-                }
+if (import.meta.main) {
+    const server = Bun.serve({
+        port: 3000,
+        routes: {
+            '/proposal': {
+                POST: async req => {
+                    const body = await req.json();
+                    const parsed = await ProposalSchema.safeParseAsync(body);
+                    if (!parsed.success) {
+                        return Response.json({ error: parsed.error.issues }, { status: 400 });
+                    }
 
-                inboxProposals.set(parsed.data.hash, parsed.data);
-                return Response.json(parsed.data);
+                    inboxProposals.set(parsed.data.hash, parsed.data);
+                    return Response.json(parsed.data);
+                },
+            },
+            '/consent': {
+                POST: async req => {
+                    const body = await req.json();
+                    const parsed = await ConsentSchema.safeParseAsync(body);
+                    if (!parsed.success) {
+                        return Response.json({ error: parsed.error.issues }, { status: 400 });
+                    }
+
+                    if (!sentProposals.has(parsed.data.hash)) {
+                        return new Response('Proposal not found', { status: 404 });
+                    }
+                    consents.push(parsed.data);
+                    return Response.json(parsed.data);
+                },
             },
         },
-        '/consent': {
-            POST: async req => {
-                const body = await req.json();
-                const parsed = await ConsentSchema.safeParseAsync(body);
-                if (!parsed.success) {
-                    return Response.json({ error: parsed.error.issues }, { status: 400 });
-                }
+    });
 
-                if (!sentProposals.has(parsed.data.hash)) {
-                    return new Response('Proposal not found', { status: 404 });
-                }
-                consents.push(parsed.data);
-                return Response.json(parsed.data);
-            },
-        },
-    },
-});
-
-console.log("server.ts loaded");
+    console.log("server.ts loaded");
+}
 
