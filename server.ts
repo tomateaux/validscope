@@ -155,9 +155,9 @@ export function generateSHA256(input: string): string {
     return createHash('sha256').update(input).digest('hex');
 }
 
-if (import.meta.main) {
+export async function startServer(port: number) {
     const server = Bun.serve({
-        port: 3000,
+        port: port,
         routes: {
             '/proposal': {
                 POST: async req => {
@@ -168,6 +168,10 @@ if (import.meta.main) {
                     }
 
                     inboxProposals.set(parsed.data.hash, parsed.data);
+
+                                        console.log('proposal received: ');
+                    console.log(parsed.data);
+
                     return Response.json(parsed.data);
                 },
             },
@@ -183,12 +187,20 @@ if (import.meta.main) {
                         return new Response('Proposal not found', { status: 404 });
                     }
                     consents.push(parsed.data);
+
+                    console.log('consent received: ');
+                    console.log(parsed.data);
+
                     return Response.json(parsed.data);
                 },
             },
         },
     });
 
-    console.log("server.ts loaded");
+    console.log(`server listening on :${port}`);
+}
+
+if (import.meta.main) {
+    startServer(3000);
 }
 
