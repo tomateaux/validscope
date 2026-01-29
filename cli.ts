@@ -1,13 +1,18 @@
 import fs from 'node:fs/promises';
-import { cac } from 'cac';
+import { Command } from 'commander';
 import { generateSHA256, stableStringify } from './server.ts';
 
 const textEncoder = new TextEncoder();
 
-const cli = cac('proposal-cli');
+const program = new Command();
 
-cli
-    .command('init', 'Initialize ')
+program
+    .name('cli')
+    .version('0.1.0');
+
+program
+    .command('init')
+    .description('Initialize')
     .action(async () => {
         const { publicKey, privateKey } = await crypto.subtle.generateKey(
             {
@@ -34,26 +39,15 @@ cli
         console.log('public key:', publicKeyBase64);
     });
 
-cli
-    .command('proposal-send', 'Send a proposal')
-    .option('--entry <path>', 'Path to the entry JSON file')
-    .option('--to <pubkey>', 'Recipient public key')
-    .option('--host <url>', 'Recipient server URL')
-    .action(async (options) => {
-        console.log(options);
-        if (!options.entry) {
-            console.error('Missing required options: --entry');
-            process.exit(1);
-        }
-        if (!options.to) {
-            console.error('Missing required options: --to');
-            process.exit(1);
-        }
-        if (!options.host) {
-            console.error('Missing required options: --host');
-            process.exit(1);
-        }
+const proposalCmd = program.command('proposal').description('Proposal operations')
 
+proposalCmd
+    .command('send')
+    .description('Send a proposal')
+    .requiredOption('--entry <path>', 'Path to the entry JSON file')
+    .requiredOption('--to <pubkey>', 'Recipient public key')
+    .requiredOption('--host <url>', 'Recipient server URL')
+    .action(async (options) => {
         const myPubkey = (await fs.readFile('id_ed25519.pub', 'utf-8')).trim();
         const myPrivkey = (await fs.readFile('id_ed25519', 'utf-8')).trim();
 
@@ -114,7 +108,5 @@ cli
         console.log(await res.json());
     });
 
-cli.help();
-
-cli.parse();
+await program.parseAsync(process.argv);
 
