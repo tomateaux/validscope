@@ -54,7 +54,7 @@ proposalCmd
     .requiredOption('--entry <path>', 'Path to the entry JSON file')
     .requiredOption('--to <pubkey>', 'Recipient public key')
     .requiredOption('--host <url>', 'Recipient server URL')
-    .option('--port', 'Port number', '3000')
+    .option('--port <number>', 'Port number', '3000')
     .action(async (options) => {
         const dirPath = `${stateDir}/${options.port}`;
         await fs.mkdir(dirPath, { recursive: true });
@@ -117,6 +117,12 @@ proposalCmd
         }
 
         console.log('Proposal sent successfully');
+
+        const sentProposalsDir = `${dirPath}/proposals/sent`;
+        await fs.mkdir(sentProposalsDir, { recursive: true });
+        const filePath = `${sentProposalsDir}/${proposal.hash}.json`;
+        await fs.writeFile(filePath, JSON.stringify(proposal, null, 2), 'utf-8');
+
         console.log(await res.json());
     });
 
@@ -127,7 +133,7 @@ consentCmd
     .description('Send a consent')
     .requiredOption('--proposal <path>', 'Path to the proposal JSON file')
     .requiredOption('--host <url>', 'Recipient server URL')
-    .option('--port', 'Port number', '3000')
+    .option('--port <number>', 'Port number', '3000')
     .action(async (options) => {
         const dirPath = `${stateDir}/${options.port}`;
         await fs.mkdir(dirPath, { recursive: true });
@@ -186,6 +192,12 @@ consentCmd
         }
 
         console.log('Consent sent successfully');
+
+        const consentsDir = `${dirPath}/consents`;
+        await fs.mkdir(consentsDir, { recursive: true });
+        const filePath = `${consentsDir}/${consent.hash}.json`;
+        await fs.writeFile(filePath, JSON.stringify(consent, null, 2), 'utf-8');
+
         console.log(await res.json());
     })
 

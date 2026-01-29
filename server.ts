@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import fs from 'node:fs/promises';
 import { EntrySchema } from './main.ts';
+
+const stateDir = './.state';
 
 const textEncoder = new TextEncoder();
 
@@ -131,11 +134,6 @@ const ConsentSchema = z
     });
 type Consent = z.infer<typeof ConsentSchema>;
 
-const sentProposals = new Map<string, Proposal>();
-const inboxProposals = new Map<string, Proposal>();
-
-const consents: Consent[] = [];
-
 export function stableStringify(obj: any): string {
   if (obj === null || typeof obj !== "object") {
     return JSON.stringify(obj);
@@ -156,6 +154,8 @@ export function generateSHA256(input: string): string {
 }
 
 export async function startServer(port: number) {
+    const inboxProposalsDir = `${stateDir}/${port}/proposals/inbox`;
+    const consentsDir = `${stateDir}/${port}/consents`;
     const server = Bun.serve({
         port: port,
         routes: {
@@ -167,9 +167,11 @@ export async function startServer(port: number) {
                         return Response.json({ error: parsed.error.issues }, { status: 400 });
                     }
 
-                    inboxProposals.set(parsed.data.hash, parsed.data);
-
-                                        console.log('proposal received: ');
+                    await fs.mkdir(inboxProposalsDir, { recursive: true });
+                    const filePath = `${inboxProposalsDir}/${parsed.data.hash}.json`;
+                    await fs.writeFile(filePath, JSON.stringify(parsed.data, null, 2), 'utf-8');
+                    
+                    console.log('proposal received: ');
                     console.log(parsed.data);
 
                     return Response.json(parsed.data);
@@ -183,10 +185,9 @@ export async function startServer(port: number) {
                         return Response.json({ error: parsed.error.issues }, { status: 400 });
                     }
 
-                    if (!sentProposals.has(parsed.data.hash)) {
-                        return new Response('Proposal not found', { status: 404 });
-                    }
-                    consents.push(parsed.data);
+                    await fs.mkdir(consentsDir, { recursive: true });
+                    const filePath = `${consentsDir}/${parsed.data.hash}.json`;
+                    await fs.writeFile(filePath, JSON.stringify(parsed.data, null, 2), 'utf-8');
 
                     console.log('consent received: ');
                     console.log(parsed.data);
