@@ -39,7 +39,7 @@ program
         console.log('public key:', publicKeyBase64);
     });
 
-const proposalCmd = program.command('proposal').description('Proposal operations')
+const proposalCmd = program.command('proposal').description('Proposal operations');
 
 proposalCmd
     .command('send')
