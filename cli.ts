@@ -172,5 +172,15 @@ consentCmd
         console.log(await res.json());
     })
 
+const serverCmd = program.command('server').description('Server operations');
+
+serverCmd
+    .command('start')
+    .description('Start server')
+    .option('--port <number>', 'Port number', '3000')
+    .action(async (options) => {
+        await startServer(Number(options.port));
+    });
+
 await program.parseAsync(process.argv);
 
