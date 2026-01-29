@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import { Command } from 'commander';
 import { generateSHA256, stableStringify, startServer } from './server.ts';
 
+const stateDir = './.state';
+
 const textEncoder = new TextEncoder();
 
 const program = new Command();
@@ -13,7 +15,8 @@ program
 program
     .command('init')
     .description('Initialize')
-    .action(async () => {
+    .option('--port <number>', 'Port number', '3000')
+    .action(async (options) => {
         const { publicKey, privateKey } = await crypto.subtle.generateKey(
             {
                 name: 'Ed25519',
@@ -32,8 +35,12 @@ program
         const publicKeyBase64 = Buffer.from(publicKeyBytes).toString('base64');
         const privateKeyBase64 = Buffer.from(privateKeyBytes).toString('base64');
 
-        await fs.writeFile('id_ed25519.pub', publicKeyBase64);
-        await fs.writeFile('id_ed25519', privateKeyBase64);
+        const dirPath = `${stateDir}/${options.port}`;
+        await fs.mkdir(dirPath, { recursive: true });
+        const publicKeyPath = `${dirPath}/id_ed25519.pub`;
+        const privateKeyPath = `${dirPath}/id_ed25519`;
+        await fs.writeFile(publicKeyPath, publicKeyBase64);
+        await fs.writeFile(privateKeyPath, privateKeyBase64);
 
         console.log('key generated');
         console.log('public key:', publicKeyBase64);
@@ -47,9 +54,14 @@ proposalCmd
     .requiredOption('--entry <path>', 'Path to the entry JSON file')
     .requiredOption('--to <pubkey>', 'Recipient public key')
     .requiredOption('--host <url>', 'Recipient server URL')
+    .option('--port', 'Port number', '3000')
     .action(async (options) => {
-        const myPubkey = (await fs.readFile('id_ed25519.pub', 'utf-8')).trim();
-        const myPrivkey = (await fs.readFile('id_ed25519', 'utf-8')).trim();
+        const dirPath = `${stateDir}/${options.port}`;
+        await fs.mkdir(dirPath, { recursive: true });
+        const publicKeyPath = `${dirPath}/id_ed25519.pub`;
+        const privateKeyPath = `${dirPath}/id_ed25519`;
+        const myPubkey = (await fs.readFile(publicKeyPath, 'utf-8')).trim();
+        const myPrivkey = (await fs.readFile(privateKeyPath, 'utf-8')).trim();
 
         const entryText = await fs.readFile(options.entry, 'utf-8');
         const entry = JSON.parse(entryText);
@@ -115,9 +127,14 @@ consentCmd
     .description('Send a consent')
     .requiredOption('--proposal <path>', 'Path to the proposal JSON file')
     .requiredOption('--host <url>', 'Recipient server URL')
+    .option('--port', 'Port number', '3000')
     .action(async (options) => {
-        const myPubkey = (await fs.readFile('id_ed25519.pub', 'utf-8')).trim();
-        const myPrivkey = (await fs.readFile('id_ed25519', 'utf-8')).trim();
+        const dirPath = `${stateDir}/${options.port}`;
+        await fs.mkdir(dirPath, { recursive: true });
+        const publicKeyPath = `${dirPath}/id_ed25519.pub`;
+        const privateKeyPath = `${dirPath}/id_ed25519`;
+        const myPubkey = (await fs.readFile(publicKeyPath, 'utf-8')).trim();
+        const myPrivkey = (await fs.readFile(privateKeyPath, 'utf-8')).trim();
 
         const proposalText = await fs.readFile(options.proposal, 'utf-8');
         const proposal = JSON.parse(proposalText);
