@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import { Command } from 'commander';
-import { generateSHA256, stableStringify } from './server.ts';
+import { generateSHA256, stableStringify, startServer } from './server.ts';
 
 const textEncoder = new TextEncoder();
 
@@ -107,6 +107,70 @@ proposalCmd
         console.log('Proposal sent successfully');
         console.log(await res.json());
     });
+
+const consentCmd = program.command('consent');
+
+consentCmd
+    .command('send')
+    .description('Send a consent')
+    .requiredOption('--proposal <path>', 'Path to the proposal JSON file')
+    .requiredOption('--host <url>', 'Recipient server URL')
+    .action(async (options) => {
+        const myPubkey = (await fs.readFile('id_ed25519.pub', 'utf-8')).trim();
+        const myPrivkey = (await fs.readFile('id_ed25519', 'utf-8')).trim();
+
+        const proposalText = await fs.readFile(options.proposal, 'utf-8');
+        const proposal = JSON.parse(proposalText);
+
+        const privateKeyBytes = Uint8Array.from(Buffer.from(myPrivkey, 'base64'));
+        const privateKey = await crypto.subtle.importKey(
+            'pkcs8',
+            privateKeyBytes,
+            {
+                name: 'Ed25519',
+            },
+            false,
+            ['sign'],
+        );
+
+        const signature = await crypto.subtle.sign(
+            {
+                name: 'Ed25519',
+            },
+            privateKey,
+            textEncoder.encode(proposal.hash),
+        );
+        
+        const consent = {
+            entry: proposal.entry,
+            participants: proposal.participants,
+            hash: proposal.hash,
+            signatures: [
+                ...proposal.signatures,
+                {
+                    pubkey: myPubkey,
+                    signature: Buffer.from(new Uint8Array(signature)).toString('base64'),
+                },
+            ],
+        };
+
+        const res = await fetch(new URL('/consent', options.host).toString() , {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(consent),
+        });
+        
+        if (!res.ok) {
+            const errText = await res.text();
+            console.error(`Failed to send consent: ${res.status}\n${errText}`);
+            process.exit(1);
+        }
+
+        console.log('Consent sent successfully');
+        console.log(await res.json());
+    })
 
 await program.parseAsync(process.argv);
 
