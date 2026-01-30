@@ -15,8 +15,8 @@ program
 
 program
     .command('init')
-    .description('Initialize')
-    .option('--port <number>', 'Port number', '3000')
+    .description('initialize')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const { publicKey, privateKey } = await crypto.subtle.generateKey(
             {
@@ -47,15 +47,15 @@ program
         console.log('public key:', publicKeyBase64);
     });
 
-const proposalCmd = program.command('proposal').description('Proposal operations');
+const proposalCmd = program.command('proposal').description('proposal operations');
 
 proposalCmd
     .command('send')
-    .description('Send a proposal')
-    .requiredOption('--entry <path>', 'Path to the entry JSON file')
-    .requiredOption('--to <pubkey>', 'Recipient public key')
-    .requiredOption('--host <url>', 'Recipient server URL')
-    .option('--port <number>', 'Port number', '3000')
+    .description('send a proposal')
+    .requiredOption('--entry <path>', 'path to the entry JSON file')
+    .requiredOption('--to <pubkey>', 'recipient public key')
+    .requiredOption('--host <url>', 'recipient server url')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const dirPath = `${stateDir}/${options.port}`;
         await fs.mkdir(dirPath, { recursive: true });
@@ -117,7 +117,7 @@ proposalCmd
             process.exit(1);
         }
 
-        console.log('Proposal sent successfully');
+        console.log('proposal sent successfully');
 
         const sentProposalsDir = `${dirPath}/proposals/sent`;
         await fs.mkdir(sentProposalsDir, { recursive: true });
@@ -127,12 +127,12 @@ proposalCmd
         console.log(await res.json());
     });
 
-const inboxCmd = proposalCmd.command('inbox').description('Inbox proposal operations');
+const inboxCmd = proposalCmd.command('inbox').description('inbox proposal operations');
 
 inboxCmd
     .command('ls')
-    .description('List inbox proposals')
-    .option('--port <number>', 'Port number', '3000')
+    .description('list inbox proposals')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const dir = `${stateDir}/${options.port}/proposals/inbox`;
 
@@ -148,12 +148,12 @@ inboxCmd
         }
     });
 
-const sentCmd = proposalCmd.command('sent').description('Sent proposal operations');
+const sentCmd = proposalCmd.command('sent').description('sent proposal operations');
 
 sentCmd
     .command('ls')
-    .description('List sent proposals')
-    .option('--port <number>', 'Port number', '3000')
+    .description('list sent proposals')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const dir = `${stateDir}/${options.port}/proposals/sent`;
 
@@ -173,10 +173,10 @@ const consentCmd = program.command('consent');
 
 consentCmd
     .command('send')
-    .description('Send a consent')
-    .requiredOption('--proposal <path>', 'Path to the proposal JSON file')
-    .requiredOption('--host <url>', 'Recipient server URL')
-    .option('--port <number>', 'Port number', '3000')
+    .description('send a consent')
+    .requiredOption('--proposal <path>', 'path to the proposal JSON file')
+    .requiredOption('--host <url>', 'recipient server url')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const dirPath = `${stateDir}/${options.port}`;
         await fs.mkdir(dirPath, { recursive: true });
@@ -234,7 +234,7 @@ consentCmd
             process.exit(1);
         }
 
-        console.log('Consent sent successfully');
+        console.log('consent sent successfully');
 
         const consentsDir = `${dirPath}/consents`;
         await fs.mkdir(consentsDir, { recursive: true });
@@ -246,8 +246,8 @@ consentCmd
 
 consentCmd
     .command('ls')
-    .description('List consents')
-    .option('--port <number>', 'Port number', '3000')
+    .description('list consents')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         const dir = `${stateDir}/${options.port}/consents`;
 
@@ -263,21 +263,21 @@ consentCmd
         }
     });
 
-const serverCmd = program.command('server').description('Server operations');
+const serverCmd = program.command('server').description('server operations');
 
 serverCmd
     .command('start')
-    .description('Start server')
-    .option('--port <number>', 'Port number', '3000')
+    .description('start server')
+    .option('--port <number>', 'port number', '3000')
     .action(async (options) => {
         await startServer(Number(options.port));
     });
 
 program
     .command('eval <path>')
-    .description('Check if an information link is valid')
-    .option('--timestamp <number>', 'Current time')
-    .option('--location <string>', 'Current location')
+    .description('check if an information link is valid')
+    .option('--timestamp <number>', 'current time')
+    .option('--location <string>', 'current location')
     .action(async (path, options) => {
         const consentText = (await fs.readFile(path, 'utf-8')).trim();
         const consent = JSON.parse(consentText);
