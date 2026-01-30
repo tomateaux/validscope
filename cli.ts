@@ -242,7 +242,7 @@ consentCmd
         await fs.writeFile(filePath, JSON.stringify(consent, null, 2), 'utf-8');
 
         console.log(await res.json());
-    })
+    });
 
 consentCmd
     .command('ls')
