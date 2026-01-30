@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import { Command } from 'commander';
 import { generateSHA256, stableStringify, startServer } from './server.ts';
+import { valid } from './main.ts';
 
 const stateDir = './.state';
 
@@ -209,6 +210,22 @@ serverCmd
     .option('--port <number>', 'Port number', '3000')
     .action(async (options) => {
         await startServer(Number(options.port));
+    });
+
+program
+    .command('eval <path>')
+    .description('Check if an information link is valid')
+    .option('--timestamp <number>', 'Current time')
+    .option('--location <string>', 'Current location')
+    .action(async (path, options) => {
+        const consentText = (await fs.readFile(path, 'utf-8')).trim();
+        const consent = JSON.parse(consentText);
+
+        const query: any = {};
+        if (options.timestamp !== undefined) query.timestamp = Number(options.timestamp);
+        if (options.location !== undefined) query.location = options.location;
+
+        console.log(valid(consent.entry, query));
     });
 
 await program.parseAsync(process.argv);
