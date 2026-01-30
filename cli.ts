@@ -127,6 +127,48 @@ proposalCmd
         console.log(await res.json());
     });
 
+const inboxCmd = proposalCmd.command('inbox').description('Inbox proposal operations');
+
+inboxCmd
+    .command('ls')
+    .description('List inbox proposals')
+    .option('--port <number>', 'Port number', '3000')
+    .action(async (options) => {
+        const dir = `${stateDir}/${options.port}/proposals/inbox`;
+
+        try {
+            const files = await fs.readdir(dir);
+            for (const file of files) {
+                if (file.endsWith('.json')) {
+                    console.log(`${dir}/${file}`);
+                }
+            }
+        } catch {
+            console.log('(empty)');
+        }
+    });
+
+const sentCmd = proposalCmd.command('sent').description('Sent proposal operations');
+
+sentCmd
+    .command('ls')
+    .description('List sent proposals')
+    .option('--port <number>', 'Port number', '3000')
+    .action(async (options) => {
+        const dir = `${stateDir}/${options.port}/proposals/sent`;
+
+        try {
+            const files = await fs.readdir(dir);
+            for (const file of files) {
+                if (file.endsWith('.json')) {
+                    console.log(`${dir}/${file}`);
+                }
+            }
+        } catch {
+            console.log('(empty)');
+        }
+    });
+
 const consentCmd = program.command('consent');
 
 consentCmd
@@ -201,6 +243,25 @@ consentCmd
 
         console.log(await res.json());
     })
+
+consentCmd
+    .command('ls')
+    .description('List consents')
+    .option('--port <number>', 'Port number', '3000')
+    .action(async (options) => {
+        const dir = `${stateDir}/${options.port}/consents`;
+
+        try {
+            const files = await fs.readdir(dir);
+            for (const file of files) {
+                if (file.endsWith('.json')) {
+                    console.log(`${dir}/${file}`);
+                }
+            }
+        } catch {
+            console.log('(empty)');
+        }
+    });
 
 const serverCmd = program.command('server').description('Server operations');
 
