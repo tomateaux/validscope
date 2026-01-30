@@ -10,7 +10,7 @@ const textEncoder = new TextEncoder();
 const program = new Command();
 
 program
-    .name('cli')
+    .name('validscope')
     .version('0.1.0');
 
 program
