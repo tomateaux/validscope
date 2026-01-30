@@ -117,14 +117,15 @@ proposalCmd
             process.exit(1);
         }
 
-        console.log('proposal sent successfully');
+        console.log('[proposal sent]');
 
         const sentProposalsDir = `${dirPath}/proposals/sent`;
         await fs.mkdir(sentProposalsDir, { recursive: true });
         const filePath = `${sentProposalsDir}/${proposal.hash}.json`;
         await fs.writeFile(filePath, JSON.stringify(proposal, null, 2), 'utf-8');
 
-        console.log(await res.json());
+        console.log(`  to: ${options.to}`);
+        console.log(`  saved to: ${filePath}`);
     });
 
 const inboxCmd = proposalCmd.command('inbox').description('inbox proposal operations');
@@ -234,14 +235,15 @@ consentCmd
             process.exit(1);
         }
 
-        console.log('consent sent successfully');
+        console.log('[consent sent]');
 
         const consentsDir = `${dirPath}/consents`;
         await fs.mkdir(consentsDir, { recursive: true });
         const filePath = `${consentsDir}/${consent.hash}.json`;
         await fs.writeFile(filePath, JSON.stringify(consent, null, 2), 'utf-8');
 
-        console.log(await res.json());
+        console.log(`  participants: ${consent.participants.join(', ')}`);
+        console.log(`  saved to: ${filePath}`);
     });
 
 consentCmd

@@ -171,8 +171,9 @@ export async function startServer(port: number) {
                     const filePath = `${inboxProposalsDir}/${parsed.data.hash}.json`;
                     await fs.writeFile(filePath, JSON.stringify(parsed.data, null, 2), 'utf-8');
                     
-                    console.log('proposal received: ');
-                    console.log(parsed.data);
+                    console.log('[proposal received]');
+                    console.log(`  from: ${parsed.data.signatures[0].pubkey}`);
+                    console.log(`  saved to: ${filePath}`);
 
                     return Response.json(parsed.data);
                 },
@@ -189,8 +190,9 @@ export async function startServer(port: number) {
                     const filePath = `${consentsDir}/${parsed.data.hash}.json`;
                     await fs.writeFile(filePath, JSON.stringify(parsed.data, null, 2), 'utf-8');
 
-                    console.log('consent received: ');
-                    console.log(parsed.data);
+                    console.log('[consent received]');
+                    console.log(`  participants: ${parsed.data.participants.join(', ')}`);
+                    console.log(`  saved to: ${filePath}`);
 
                     return Response.json(parsed.data);
                 },
