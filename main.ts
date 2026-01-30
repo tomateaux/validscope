@@ -66,7 +66,7 @@ export type Entry = z.infer<typeof EntrySchema>;
 
 export function valid(entry: Entry, query: Query): Label {
     if (entry.policies.length === 0) {
-        throw new Error('policies is required');
+        return 'unknown';
     }
 
     let policiesResult: Label = 'valid';
