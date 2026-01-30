@@ -169,7 +169,7 @@ sentCmd
         }
     });
 
-const consentCmd = program.command('consent');
+const consentCmd = program.command('consent').description('consent operations');
 
 consentCmd
     .command('send')
